@@ -1,0 +1,10 @@
+# Step 1 - PDF extraction (pure Python, built on pdfminer.six)
+pdfplumber>=0.11,<0.12
+
+# Steps 2-4 - reading the question workbook, writing Excel outputs
+pandas>=2.0
+openpyxl>=3.1
+
+# Jupyter - skip if you already run notebooks in JupyterLab / VS Code
+notebook>=7.0
+ipykernel>=6.0

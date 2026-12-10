@@ -51,18 +51,23 @@ configuration cell then line up without changes.
 ### How documents are found
 - **Start:** a table whose first column has at least 4 of the known labels (Summary, Scope, Target Audience,
   Owner, Owner Group, Principal Contact(s), Parent and Child Documents, Risk Category, …). The text just above it is
-  the document name. The Document ID / Issue Date / Version table under it is captured as `document_info`.
+  the document name. The Document ID / Issue Date / Version table under it is captured as `document_info`, also
+  when it is on the next page. A metadata table that carries over to the next page (Keywords, the rest of Risk
+  Category) is merged into `metadata`.
 - **End:** the `VERSION CONTROL LOG` heading. The rows after it become `version_control_log`, even when the log
   runs over several pages.
 - **Removed:** the diagonal "For reference only…" watermark (rotated text), logos and repeated headers/footers,
-  page numbers, and table-of-contents lines (`……… 12`).
+  page numbers, and table-of-contents lines (`……… 12`), including entries that wrap onto two lines.
 
 ### Clauses
 - Numbers like `1`, `1.1`, `3.1.2.1` become a tree. A number is accepted only if it follows on from the previous
   one, so text like `12 CFR 30` is not taken as a clause.
 - `title` holds headings (`OVERVIEW`, `Collateral Management`). `text` holds the wording, including sub-items,
   `[TABLE]` blocks and `[IMAGE: could not extract]` placeholders.
-- `items` keeps sub-items (`a)`, `i.`, `•`) as a structured, nested list. Appendices become top-level sections.
+- A title that wraps onto a second line, or sits at the bottom of a page, is still read as the title.
+- `items` keeps sub-items (`a)`, `i.`, `•`, `▪`) as a structured, nested list. A list with a different bullet symbol
+  after a line ending in `:` is nested under that line. Word's Symbol-font bullets are converted to `•`/`▪`.
+  Appendices become top-level sections.
 
 ### Output files
 | File | Contents |
@@ -78,8 +83,19 @@ configuration cell then line up without changes.
 | `number out of sequence, kept as text` | A missed clause (gap > `MAX_NUMBER_SKIP`) or a harmless number at the start of a line |
 | `metadata read from plain text` | The metadata table had no borders. Check the fields |
 | `no title found` | The title isn't directly above the metadata table |
+| `no metadata table detected - document found because clause numbering restarts…` | A document whose start table wasn't recognised was recovered (name from the page footer). Check its start page |
+| `N numbered clause lines after the VERSION CONTROL LOG were skipped` | Another document starts there but wasn't detected. Run `debug_page(<page>)` |
+| `numbering restarts at '1 …'` | Two documents were merged into one. Check the metadata table on that page |
+| `clause X accepted although out of order` | Accepted because its parent clause exists. Usually a numbering gap in the source |
 
 Use `show_outline(n)` to print document *n*'s clause tree.
+
+### Missing clauses on a page? Run `debug_page(<page number>)`
+It prints which document the page belongs to and whether it falls **after** that document's version log (content
+there is skipped). For every line on the page it shows its position, whether it was removed as boilerplate, and
+how it was classified: clause number (and whether it's **IN OUTPUT**), sub-item or text. It also counts removed
+watermark characters, unreadable `(cid:N)` glyphs (if clause numbers show up as these, add them to `CID_MAP`), and
+ignored layout boxes.
 
 ---
 
